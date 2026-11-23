@@ -1,16 +1,17 @@
 process('nblood')
 
 local memoryOffsets = {
-	-- Vanilla offset ( r14388 )
-	["9c1ac283457950f4ab57fa46688040a4"] = {
+
+	-- Vanilla AppImage offsets ( r14388 )
+	["3c65c85f977335ae80e30b109af12c08"] = {
 		level = 0x381E20,
 		episode = 0x381E24,
 		menu = 0x6530B0,
 		credits = 0xD49D09
 	},
 
-	-- srBlood offsets
-	["82618e9b3f04d2ea2276e2a637c0b537"] = {
+	-- srBlood AppImage offsets ( v06 )
+	["e4ccd37f130c7f682cc3ff356eb2c997"] = {
 		level = 0x349F74,
 		episode = 0x349F78,
 		menu = 0x694E70,
@@ -43,8 +44,9 @@ local levelStarted = {}
 for i = 1,10 do
 	levelStarted[i] = false
 end
+levelStarted[1] = true; -- Preventing false split at the beginning of the next episode
 
-local levelSplitIndex = 1
+-- local levelSplitIndex = 1
 
 -- This will allow us to run episodes in any order we want
 local episodeCompleted = { false, false, false, false }
@@ -80,9 +82,9 @@ local function getOffsets(  )
 end
 
 function startup( )
-	refreshRate = 60
+	refreshRate = 30
 
-	-- Looking for nblood executable file path via maps
+	-- Looking for nblood executable file path 
 	local maps = getMaps( )
 	currentOffsets = getOffsets(  )
 	if not currentOffsets then
@@ -138,7 +140,10 @@ function update( )
 	-- end
 
 	if oldState.episode ~= currentState.episode then
-		levelSplitIndex = 1
+		for i = 1,10 do
+			levelStarted[i] = false
+		end
+		levelStarted[1] = true
 	end
 
 
@@ -148,14 +153,12 @@ end
 -- in case we load a save from previous map
 function split( )
 	-- Checking if the current level is what was expected
-	if ( currentState.level == levelSplitIndex or not levelStarted[currentState.level+1]) and currentState.menu == 0 then
-		levelSplitIndex = levelSplitIndex + 1
+	if ( not levelStarted[currentState.level+1]) and currentState.menu == 0 then
 		levelStarted[currentState.level+1] = true
 		return true
 	end
 	-- For last episode splits
 	if ( not episodeCompleted[currentState.episode+1] and currentState.credits == 1 ) then
-		levelSplitIndex = 1
 		episodeCompleted[currentState.episode + 1] = true
 		return true
 	end
@@ -165,13 +168,13 @@ end
 -- If we want to reset after finishing the episode
 -- just start any other and go to the menu
 function reset( )
-	if ( currentState.menu == 2 or currentState.menu == 3 )
-		and not ( episodeCompleted[currentState.episode+1]  ) then
-		levelSplitIndex = 1
-		episodeCompleted = { false, false, false, false }
-		for i = 1, 10 do
-			levelStarted[i] = false
-		end
-		return true
-	end
+ 	if ( currentState.menu == 2 or currentState.menu == 3 )
+ 		and not ( episodeCompleted[currentState.episode+1]  ) then
+ 		episodeCompleted = { false, false, false, false }
+ 		for i = 1, 10 do
+ 			levelStarted[i] = false
+ 		end
+		levelStarted[1] = true;
+ 		return true
+ 	end
 end
