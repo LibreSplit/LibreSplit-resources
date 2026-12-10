@@ -110,3 +110,8 @@ end
 function split()
     return action_changed() and (SAR.action == 3 or SAR.action == 4);
 end
+
+function isLoading()
+    -- when using gameTime(), isLoading() should always return true
+    return true
+end
